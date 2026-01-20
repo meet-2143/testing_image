@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Image Finder</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .container { background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); width: 100%; max-width: 450px; text-align: center; }
+        h2 { color: #333; margin-bottom: 1.5rem; }
+        input[type="text"] { width: 100%; padding: 12px; margin-bottom: 1rem; border: 2px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+        button { background-color: #ff9900; color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; width: 100%; transition: background 0.3s; }
+        button:hover { background-color: #e68a00; }
+        button:disabled { background-color: #ccc; cursor: not-allowed; }
+        #result { margin-top: 2rem; text-align: left; display: none; }
+        #result img { max-width: 100%; border-radius: 8px; margin-top: 10px; border: 1px solid #eee; }
+        .loader { display: none; margin: 20px auto; border: 4px solid #f3f3f3; border-top: 4px solid #3498db; border-radius: 50%; width: 30px; height: 30px; animation: spin 2s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+ 
+<div class="container">
+    <h2>🛒 Grocery Finder</h2>
+    <input type="text" id="productInput" placeholder="Enter product (e.g. Maggi Masala)">
+    <button id="searchBtn">Find Product Image</button>
+    
+    <div class="loader" id="loader"></div>
+    <div id="result"></div>
+</div>
+ 
+<script>
+    const searchBtn = document.getElementById('searchBtn');
+    const productInput = document.getElementById('productInput');
+    const resultDiv = document.getElementById('result');
+    const loader = document.getElementById('loader');
+ 
+    // REPLACE THIS WITH YOUR ACTUAL N8N WEBHOOK URL
+    const N8N_WEBHOOK_URL = 'https://radhe-ai-123.app.n8n.cloud/webhook/find-image';
+ 
+    searchBtn.addEventListener('click', async () => {
+        const productName = productInput.value.trim();
+        if (!productName) return alert('Please enter a product name');
+ 
+        // UI States
+        searchBtn.disabled = true;
+        loader.style.display = 'block';
+        resultDiv.style.display = 'none';
+ 
+        try {
+            const response = await fetch(N8N_WEBHOOK_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ productName: productName })
+            });
+ 
+            const data = await response.json();
+            
+            // Note: Since your n8n code returns Markdown (### 🛒 Found...),
+            // we will do a simple conversion for this demo.
+            if (data.message) {
+                // Extracts the image URL from Markdown format ![title](url)
+                const imgUrlMatch = data.message.match(/\((https?:\/\/[^\)]+)\)/);
+                const titleMatch = data.message.match(/\*\*(.*?)\*\*/);
+ 
+                if (imgUrlMatch) {
+                    resultDiv.innerHTML = `
+                        <strong>${titleMatch ? titleMatch[1] : 'Product Found'}</strong><br>
+                        <img src="${imgUrlMatch[1]}" alt="Product">
+                    `;
+                    resultDiv.style.display = 'block';
+                } else {
+                    resultDiv.innerHTML = `<p>${data.message}</p>`;
+                    resultDiv.style.display = 'block';
+                }
+            }
+        } catch (error) {
+            alert('Error connecting to n8n. Make sure the workflow is Active.');
+            console.error(error);
+        } finally {
+            searchBtn.disabled = false;
+            loader.style.display = 'none';
+        }
+    });
+</script>
+ 
+</body>
+</html>
